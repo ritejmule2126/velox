@@ -474,14 +474,18 @@ API edits live in memory; the file is the source of truth for the next `velox re
 
 ## Docker
 
+Multi-arch images (`linux/amd64`, `linux/arm64`) are published on Docker Hub as [`veloxproxy/velox`](https://hub.docker.com/r/veloxproxy/velox):
+
 ```bash
+docker run -d --name velox -p 8080:8080 -p 8443:8443 -p 8443:8443/udp veloxproxy/velox:latest
+docker run -d --name velox -v "$PWD/velox.toml:/etc/velox/velox.toml:ro" -p 8080:8080 -p 8443:8443 -p 8443:8443/udp veloxproxy/velox:latest
+docker kill --signal=HUP velox                # live config reload
+
+# or build locally
 docker build -t velox .
-docker run --rm -p 8080:8080 -p 8443:8443 -p 8443:8443/udp velox
-docker run --rm -v "$PWD/velox.toml:/etc/velox/velox.toml:ro" -p 8080:8080 -p 8443:8443 -p 8443:8443/udp velox
-docker kill --signal=HUP <container>          # reload
 ```
 
-Multi-stage build (`rust:slim` → `gcr.io/distroless/cc-debian12:nonroot`): no shell, no package manager, unprivileged user. Container defaults live in [`docker/velox.toml`](docker/velox.toml) (ports above 1024 because the image is not root).
+Multi-stage static `musl` build (`rust:1-alpine` → `gcr.io/distroless/static-debian12:nonroot`): no libc, no OpenSSL, no shell, no package manager, unprivileged user (`uid 65532`), **0 OS-package CVEs**. Container defaults live in [`docker/velox.toml`](docker/velox.toml) (ports above 1024 because the image is not root).
 
 ---
 
